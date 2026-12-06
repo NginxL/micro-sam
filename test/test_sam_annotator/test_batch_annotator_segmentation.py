@@ -79,7 +79,7 @@ def test_batch_annotator(make_napari_viewer_proxy):
 
 @pytest.mark.gui
 @pytest.mark.skipif(platform.system() in ("Windows",), reason="Gui test is not working on windows.")
-def test_batch_navigation(make_napari_viewer_proxy):
+def test_batch_navigation(make_napari_viewer_proxy, wait_for_job):
     """Drive the forward-only navigation harness: advancing saves and loads the next image."""
     n_images = 3
     model_type = DEFAULT_MODEL
@@ -112,6 +112,7 @@ def test_batch_navigation(make_napari_viewer_proxy):
         seg0 = np.full((512, 512), 1, dtype="uint32")
         viewer.layers["committed_objects"].data = seg0
         next_image()
+        wait_for_job()
         assert os.path.exists(_result_path(0))
         np.testing.assert_array_equal(imageio.imread(_result_path(0)), seg0)
         # The freshly loaded item starts from a cleared committed layer.
@@ -121,6 +122,7 @@ def test_batch_navigation(make_napari_viewer_proxy):
         seg1 = np.full((512, 512), 5, dtype="uint32")
         viewer.layers["committed_objects"].data = seg1
         next_image()
+        wait_for_job()
         assert os.path.exists(_result_path(1))
         np.testing.assert_array_equal(imageio.imread(_result_path(1)), seg1)
 
@@ -129,7 +131,7 @@ def test_batch_navigation(make_napari_viewer_proxy):
 
 @pytest.mark.gui
 @pytest.mark.skipif(platform.system() in ("Windows",), reason="Gui test is not working on windows.")
-def test_batch_lazy_embeddings(make_napari_viewer_proxy):
+def test_batch_lazy_embeddings(make_napari_viewer_proxy, wait_for_job):
     """The segmentation batch computes embeddings lazily per item (saved to a per-item zarr) and
     reuses the loaded model across items, rather than precomputing everything up front.
     """
@@ -162,6 +164,7 @@ def test_batch_lazy_embeddings(make_napari_viewer_proxy):
         # Advancing computes the next item's embeddings now, reusing the already-loaded model.
         viewer.layers["committed_objects"].data = np.ones((512, 512), dtype="uint32")
         state.widgets["batch_next"]()
+        wait_for_job()
         assert os.path.exists(_zarr(1))
         assert state.predictor is predictor
 

@@ -14,7 +14,7 @@ from micro_sam.sam_annotator.annotator_tracking import AnnotatorTracking, batch_
 
 @pytest.mark.gui
 @pytest.mark.skipif(platform.system() in ("Windows",), reason="Gui test is not working on windows.")
-def test_batch_tracking_navigation(make_napari_viewer_proxy):
+def test_batch_tracking_navigation(make_napari_viewer_proxy, wait_for_job):
     """Drive the tracking batch harness: each item is a video, advancing saves the tracks and loads
     the next video.
     """
@@ -38,6 +38,7 @@ def test_batch_tracking_navigation(make_napari_viewer_proxy):
         tracks = np.ones((3, 256, 256), dtype="uint32")
         viewer.layers["committed_objects"].data = tracks
         state.widgets["batch_next"]()
+        wait_for_job()
 
         assert os.path.exists(os.path.join(output_folder, "tracks_00000.tif"))
         np.testing.assert_array_equal(imageio.imread(os.path.join(output_folder, "tracks_00000.tif")), tracks)
